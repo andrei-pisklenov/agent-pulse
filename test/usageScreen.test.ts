@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TRUST_PROMPT, parseResetTime, parseUsageScreen, renderScreen, trustPromptSelection } from '../src/core/usageScreen.js'
+import { TRUST_PROMPT, parseResetTime, parseUsageScreen, renderScreen, showsNoPlanUsage, trustPromptSelection } from '../src/core/usageScreen.js'
 
 // 2026-10-28 21:07 in New York (UTC-4; clocks go back to UTC-5 on Nov 1).
 const NOW = Date.UTC(2026, 9, 29, 1, 7)
@@ -34,6 +34,26 @@ describe('parseUsageScreen', () => {
 
   it('returns null for a screen without bars', () => {
     expect(parseUsageScreen('Welcome back! ? for shortcuts', NOW)).toBeNull()
+  })
+})
+
+// What 2.1.319 shows for /usage when its sign-in has expired: the session's cost, no plan bars.
+const SIGNED_OUT = ' Claude Code v2.1.319\r\n Opus 5.5 with high effort · API Usage Billing\r\n'
+  + ' \x1b[2m⏸ manual mode on · ? for shortcuts\x1b[22m\r\n'
+  + '\x1b[2J\x1b[H   \x1b[7m Settings \x1b[27m Status   Config   \x1b[1mUsage\x1b[22m   Stats\r\n\r\n'
+  + '   Session\r\n\r\n   Total cost:            $0.0000\r\n   Total duration (API):  0s\r\n'
+  + '   Usage:                 0 input, 0 output, 0 cache read, 0 cache write\r\n\r\n   Esc to cancel\r\n'
+
+describe('showsNoPlanUsage', () => {
+  it('spots a /usage screen with only the session cost', () => {
+    expect(showsNoPlanUsage(SIGNED_OUT)).toBe(true)
+    expect(parseUsageScreen(SIGNED_OUT, NOW)).toBeNull()
+  })
+
+  it('leaves plan screens and the welcome screen alone', () => {
+    expect(showsNoPlanUsage(SCREEN)).toBe(false)
+    expect(showsNoPlanUsage(SIGNED_OUT + SCREEN)).toBe(false)
+    expect(showsNoPlanUsage('Welcome back! ? for shortcuts')).toBe(false)
   })
 })
 

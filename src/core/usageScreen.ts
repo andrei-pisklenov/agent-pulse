@@ -142,6 +142,15 @@ export const parseResetTime = (text: string, now = Date.now()): number | null =>
   return at > now ? at : zonedToEpoch({ ...wallTimeIn(now + 86_400_000, zone), hour, minute }, zone)
 }
 
+/**
+ * A `/usage` screen without plan limits: only the session's cost, as Claude Code shows it when it is signed
+ * out or billed through an API key. A plan's bars can arrive a moment later, so wait before trusting this.
+ */
+export const showsNoPlanUsage = (raw: string): boolean => {
+  const text = cleanTerminalText(raw)
+  return /Total cost:/i.test(text) && !/Current (session|week)\b/i.test(text)
+}
+
 const BAR = /(Current session|Current week \(([^)]+)\))\s*(\d{1,3})\s*%\s*used\s*(?:Resets\s+(.*?\)|[^C]*?(?=Current|What|$)))?/gi
 
 /** Extracts the plan-limit bars from a rendered `/usage` screen. Returns null when none were found. */

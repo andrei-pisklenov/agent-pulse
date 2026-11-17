@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Limits } from './types.js'
-import { TRUST_PROMPT, cleanTerminalText, parseUsageScreen, trustPromptSelection } from './usageScreen.js'
+import { TRUST_PROMPT, cleanTerminalText, parseUsageScreen, showsNoPlanUsage, trustPromptSelection } from './usageScreen.js'
 
 export interface ProbeOptions {
   /** Empty folder the probe runs in; sessions started there are hidden from the panel. */
@@ -73,16 +73,29 @@ export const probeUsage = async (options: ProbeOptions): Promise<Limits> => {
     // The folder trust prompt: not seen yet, waiting for an option to be marked, moving to "Yes", answered.
     let trust: 'none' | 'choosing' | 'moving' | 'accepted' = 'none'
     let downs = 0
+    let noPlanSeen = false
     let done = false
     const timers: NodeJS.Timeout[] = []
 
-    const finish = (limits: Limits) => {
-      if (done) return
+    const stop = () => {
+      if (done) return false
       done = true
       timers.forEach(clearTimeout)
       kill('SIGTERM')
       setTimeout(() => kill('SIGKILL'), 2000).unref()
-      resolve(limits)
+      return true
+    }
+    const finish = (limits: Limits) => {
+      if (stop()) resolve(limits)
+    }
+    // No limits on screen: an expired sign-in is the usual reason, and the screen doesn't say so.
+    const fail = (fallback: string) => {
+      if (stop()) void signInProblem(bin, options.cwd).then(problem => resolve(failed(problem ?? fallback)))
+    }
+    const finishOrFail = (fallback: string) => {
+      const limits = parseUsageScreen(output)
+      if (limits) finish(limits)
+      else fail(fallback)
     }
     const type = (text: string, delay: number) => timers.push(setTimeout(() => child.stdin.write(text), delay))
 
@@ -125,13 +138,18 @@ export const probeUsage = async (options: ProbeOptions): Promise<Limits> => {
       if (typed) {
         const limits = parseUsageScreen(output)
         if (limits?.session && limits.week) finish(limits)
+        // Only the session's cost: give a plan's bars a moment to arrive, then stop rather than wait for the timeout.
+        else if (!limits && !noPlanSeen && showsNoPlanUsage(output)) {
+          noPlanSeen = true
+          timers.push(setTimeout(() => finishOrFail('/usage shows no plan limits: is Claude Code signed in to a Claude plan?'), 4000))
+        }
       }
     })
     child.on('error', error => finish(failed(error.message)))
     child.stdin.on('error', () => undefined)
-    child.on('exit', () => finish(parseUsageScreen(output) ?? failed(
+    child.on('exit', () => finishOrFail(
       trust !== 'none' && !ready ? 'folder trust prompt was declined' : 'claude exited before showing /usage',
-    )))
+    ))
     // If the welcome prompt was not recognised, type anyway, unless the trust prompt is still open.
     timers.push(setTimeout(() => {
       if (!typed && (trust === 'none' || trust === 'accepted')) {
@@ -140,10 +158,23 @@ export const probeUsage = async (options: ProbeOptions): Promise<Limits> => {
         type('\r', 900)
       }
     }, 7000))
-    timers.push(setTimeout(() => finish(parseUsageScreen(output) ?? failed(
+    timers.push(setTimeout(() => finishOrFail(
       trust === 'choosing' || trust === 'moving' ? 'timed out at the folder trust prompt' : 'timed out reading /usage',
-    )), options.timeoutMs ?? 30_000))
+    ), options.timeoutMs ?? 30_000))
   })
+}
+
+/** Says when Claude Code is signed out, which leaves `/usage` without plan limits; null when signed in or unknown. */
+const signInProblem = async (bin: string, cwd: string): Promise<string | null> => {
+  // Signed out, `auth status` exits with 1 but still prints its JSON.
+  const stdout = await promisify(execFile)(bin, ['auth', 'status'], { cwd, timeout: 10_000 })
+    .then(result => result.stdout, (error: { stdout?: string }) => error.stdout ?? '')
+  try {
+    const status = JSON.parse(stdout) as { loggedIn?: unknown }
+    return status.loggedIn === false ? 'Claude Code is signed out: run `claude auth login` in Terminal' : null
+  } catch {
+    return null
+  }
 }
 
 const failed = (error: string): Limits => ({ session: null, week: null, weekModels: [], fetchedAt: Date.now(), error })
