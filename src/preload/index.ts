@@ -32,6 +32,7 @@ const api: PulseApi = {
   confirmCheck: (id, worked) => ipcRenderer.send(IPC.confirmCheck, id, worked),
   openPrivacySettings: id => ipcRenderer.send(IPC.openPrivacy, id),
   refreshLimits: () => ipcRenderer.send(IPC.refreshLimits),
+  signInClaude: () => ipcRenderer.send(IPC.signInClaude),
   pauseHotkeys: paused => ipcRenderer.send(IPC.pauseHotkeys, paused),
   finishWelcome: () => ipcRenderer.send(IPC.finishWelcome),
 }

@@ -89,7 +89,13 @@ const LimitCards = ({ settings, snapshot, now }: { settings: Settings, snapshot:
       <div className="s-group-body s-limit-card">
         <div className="s-limit-head"><span className="s-dot" style={{ background: 'var(--claude)' }} />Claude</div>
         {!settings.usageProviders.claude && <div className="s-row-hint">Turned off. Limits and tokens are not read.</div>}
-        {settings.usageProviders.claude && !limits?.session && !limits?.week && <div className="s-row-hint">{limits?.error ?? 'Reading the limits…'}</div>}
+        {settings.usageProviders.claude && limits?.signedOut && (
+          <div className="s-signed-out">
+            <div className="s-row-hint">Claude Code is signed out, so its limits can't be read. Sign in again in Terminal; the limits come back once it's done.</div>
+            <button type="button" className="s-button primary" onClick={() => api.signInClaude()}>Open Terminal to sign in…</button>
+          </div>
+        )}
+        {settings.usageProviders.claude && !limits?.signedOut && !limits?.session && !limits?.week && <div className="s-row-hint">{limits?.error ?? 'Reading the limits…'}</div>}
         {settings.usageProviders.claude && limits?.session && <LimitRow label="5-hour limit" window={limits.session} lengthMs={SESSION_WINDOW_MS} color="var(--claude)" pace={pace} now={now} />}
         {settings.usageProviders.claude && limits?.week && <LimitRow label="Weekly limit" window={limits.week} lengthMs={WEEK_WINDOW_MS} color="var(--claude)" pace={pace} now={now} />}
       </div>

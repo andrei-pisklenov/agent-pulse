@@ -90,7 +90,11 @@ export const probeUsage = async (options: ProbeOptions): Promise<Limits> => {
     }
     // No limits on screen: an expired sign-in is the usual reason, and the screen doesn't say so.
     const fail = (fallback: string) => {
-      if (stop()) void signInProblem(bin, options.cwd).then(problem => resolve(failed(problem ?? fallback)))
+      if (stop()) {
+        void isSignedOut(bin, options.cwd).then(signedOut => resolve(signedOut
+          ? { ...failed('Claude Code is signed out'), signedOut }
+          : failed(fallback)))
+      }
     }
     const finishOrFail = (fallback: string) => {
       const limits = parseUsageScreen(output)
@@ -164,16 +168,15 @@ export const probeUsage = async (options: ProbeOptions): Promise<Limits> => {
   })
 }
 
-/** Says when Claude Code is signed out, which leaves `/usage` without plan limits; null when signed in or unknown. */
-const signInProblem = async (bin: string, cwd: string): Promise<string | null> => {
+/** Whether Claude Code is signed out, which leaves `/usage` without plan limits. False when it can't tell. */
+const isSignedOut = async (bin: string, cwd: string): Promise<boolean> => {
   // Signed out, `auth status` exits with 1 but still prints its JSON.
   const stdout = await promisify(execFile)(bin, ['auth', 'status'], { cwd, timeout: 10_000 })
     .then(result => result.stdout, (error: { stdout?: string }) => error.stdout ?? '')
   try {
-    const status = JSON.parse(stdout) as { loggedIn?: unknown }
-    return status.loggedIn === false ? 'Claude Code is signed out: run `claude auth login` in Terminal' : null
+    return (JSON.parse(stdout) as { loggedIn?: unknown }).loggedIn === false
   } catch {
-    return null
+    return false
   }
 }
 

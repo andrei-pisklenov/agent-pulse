@@ -366,6 +366,20 @@ button:focus-visible {
 .provider-limit-card .pace { grid-column: 1 / -1; }
 .provider-limit-card .bar-fill.lvl-ok { background: var(--provider-color); }
 .provider-unavailable { font-size: 10.5px; }
+.signed-out {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  margin: 0 2px;
+  border-radius: 9px;
+  background: var(--card);
+  font-size: 10.5px;
+}
+.provider-limit-card .signed-out { padding: 0; margin: 0; background: none; }
+.signed-out-compact { padding: 0 6px; margin: 0; background: none; font-size: 10px; flex-shrink: 0; }
+.signed-out-compact .btn { padding: 1px 7px; font-size: 10px; }
 .pill-count { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .pill-limit { display: inline-flex; gap: 4px; align-items: baseline; }
 .pill-vertical .pill-limit { flex-direction: column; align-items: center; gap: 0; }

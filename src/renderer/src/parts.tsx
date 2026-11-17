@@ -31,8 +31,19 @@ const paceOf = (window: LimitWindow | null | undefined, lengthMs: number, now: n
     : { warn: false, text: `~${f.projectedPercent}% at reset`, hint: `At this pace you reach about ${f.projectedPercent}% by the reset.` }
 }
 
+const SIGN_IN_HINT = 'Opens Terminal with "claude auth login". The limits come back once you are signed in.'
+
+/** In place of the bars while Claude Code is signed out: what's wrong and the one click that fixes it. */
+const SignedOut = ({ compact }: { compact?: boolean }) => (
+  <div className={compact ? 'signed-out signed-out-compact' : 'signed-out'}>
+    <span className="muted">{compact ? 'Signed out' : 'Claude Code is signed out'}</span>
+    <button type="button" className="btn btn-primary" title={SIGN_IN_HINT} onClick={() => window.pulse.signInClaude()}>Sign in…</button>
+  </div>
+)
+
 /** Session and weekly bars. `compact` puts them in one tight grid for strips. */
 export const LimitBars = ({ limits, now, compact, pace }: { limits: Limits | null, now: number, compact?: boolean, pace?: boolean }) => {
+  if (limits?.signedOut) return <SignedOut compact={compact} />
   const rows = [
     { label: compact ? '5h' : 'Session', window: limits?.session, length: SESSION_WINDOW_MS },
     { label: compact ? 'wk' : 'Week', window: limits?.week, length: WEEK_WINDOW_MS },

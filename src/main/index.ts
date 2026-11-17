@@ -17,6 +17,7 @@ import { Panel } from './panel'
 import { loadStored, saveStored, type SavedPosition, type SetupState } from './settings'
 import { SettingsWindow } from './settingsWindow'
 import { findSources, privacyUrl, testAutomation } from './setup'
+import { signInClaude } from './signIn'
 
 app.setName('Agent Pulse')
 app.setPath('userData', join(app.getPath('appData'), 'agent-pulse'))
@@ -347,6 +348,8 @@ const registerHotkeys = () => {
   sendSetup()
 }
 
+const refreshAfterSignIn = () => toWorker({ type: 'refreshLimits' })
+
 const openSettings = (page?: SettingsPage | 'welcome') => {
   settingsWindow.show(page)
   if (!history || Date.now() - history.updatedAt > HISTORY_STALE_MS) toWorker({ type: 'refreshHistory' })
@@ -379,6 +382,12 @@ const buildMenu = (): Menu => {
   if (codex?.limitError) limitLines.push({ label: codex.limitError, enabled: false })
   const problems = setupProblems()
   const template: MenuItemConstructorOptions[] = [
+    ...(limits?.signedOut
+      ? [
+          { label: 'Sign in to Claude Code to see its limits…', click: () => void signInClaude(refreshAfterSignIn) },
+          { type: 'separator' as const },
+        ]
+      : []),
     ...(problems
       ? [
           { label: `Finish setup: ${problems === 1 ? '1 thing needs' : `${problems} things need`} you…`, click: () => openSettings('setup') },
@@ -508,6 +517,7 @@ app.whenReady().then(() => {
   })
   ipcMain.on(IPC.openPrivacy, (_e, id: CheckId) => void shell.openExternal(privacyUrl(id)))
   ipcMain.on(IPC.refreshLimits, () => toWorker({ type: 'refreshLimits' }))
+  ipcMain.on(IPC.signInClaude, () => void signInClaude(refreshAfterSignIn))
   ipcMain.on(IPC.pauseHotkeys, (_e, paused: boolean) => (paused ? globalShortcut.unregisterAll() : registerHotkeys()))
   ipcMain.on(IPC.finishWelcome, () => {
     setup = { ...setup, welcomeDone: true }

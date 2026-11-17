@@ -57,6 +57,8 @@ export interface Limits {
   weekModels: { label: string, window: LimitWindow }[]
   fetchedAt: number
   error: string | null
+  /** Claude Code is signed out, so `/usage` has no limits until someone runs `claude auth login`. */
+  signedOut?: boolean
 }
 
 export interface UsageTotals {

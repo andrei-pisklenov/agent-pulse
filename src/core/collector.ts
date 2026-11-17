@@ -70,8 +70,8 @@ export class Collector {
   }
 
   setLimits(limits: Limits): void {
-    // Keep the last good numbers when a probe fails.
-    this.limits = limits.error && this.limits ? { ...this.limits, error: limits.error } : limits
+    // Keep the last good numbers when a probe fails, unless signing out made them stale for good.
+    this.limits = limits.error && this.limits && !limits.signedOut ? { ...this.limits, error: limits.error, signedOut: false } : limits
   }
 
   async pollSessions(now = Date.now()): Promise<void> {

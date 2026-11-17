@@ -196,6 +196,8 @@ export interface PulseApi {
   confirmCheck: (id: CheckId, worked: boolean) => void
   openPrivacySettings: (id: CheckId) => void
   refreshLimits: () => void
+  /** Opens Terminal with `claude auth login`; the limits refresh once it finishes. */
+  signInClaude: () => void
   /** Global shortcuts are off while a shortcut is being recorded. */
   pauseHotkeys: (paused: boolean) => void
   finishWelcome: () => void
@@ -224,6 +226,7 @@ export const IPC = {
   confirmCheck: 'pulse:confirm-check',
   openPrivacy: 'pulse:open-privacy',
   refreshLimits: 'pulse:refresh-limits',
+  signInClaude: 'pulse:sign-in-claude',
   pauseHotkeys: 'pulse:pause-hotkeys',
   finishWelcome: 'pulse:finish-welcome',
 } as const
