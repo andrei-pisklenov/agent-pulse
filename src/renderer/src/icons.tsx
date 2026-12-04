@@ -4,16 +4,25 @@ import { statusLabel } from './format'
 
 const GLYPH: Record<SessionStatus, string> = { waiting: '!', busy: RUNNING_MARK, finished: '✓', idle: '·', ended: '·' }
 
-export const StatusIcon = ({ status, theme, size = 16 }: { status: SessionStatus, theme: Theme, size?: number }) => {
+interface StatusIconProps {
+  status: SessionStatus
+  theme: Theme
+  size?: number
+  /** Running only background tasks: a calmer version of the running icon. */
+  background?: boolean
+}
+
+export const StatusIcon = ({ status, theme, size = 16, background = false }: StatusIconProps) => {
+  const bg = background && status === 'busy' ? ' st-background' : ''
   if (theme === 'terminal') {
-    return <span className={`glyph st-${status}`} role="img" aria-label={statusLabel[status]}>{GLYPH[status]}</span>
+    return <span className={`glyph st-${status}${bg}`} role="img" aria-label={statusLabel[status]}>{GLYPH[status]}</span>
   }
   const common = { 'width': size, 'height': size, 'viewBox': '0 0 14 14', 'role': 'img', 'aria-label': statusLabel[status] }
   switch (status) {
     case 'waiting':
       return <span className="icon-alert pulse" role="img" aria-label={statusLabel[status]} style={{ width: size, height: size, fontSize: size * 0.72 }}>!</span>
     case 'busy':
-      return <span className="icon-spinner" role="img" aria-label={statusLabel[status]} style={{ width: size, height: size }} />
+      return <span className={`icon-spinner${bg}`} role="img" aria-label={statusLabel[status]} style={{ width: size, height: size }} />
     case 'finished':
       return (
         <svg {...common}>

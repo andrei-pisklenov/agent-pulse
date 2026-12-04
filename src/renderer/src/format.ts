@@ -48,6 +48,12 @@ export const statusLabel: Record<SessionStatus, string> = {
   ended: 'Ended',
 }
 
+/** The status as a row or tooltip says it: a session left running background tasks says so. */
+export const sessionStatusText = (s: Pick<Session, 'status' | 'background'>): string => {
+  if (s.background === undefined) return statusLabel[s.status]
+  return s.background > 0 ? `In background · ${s.background} task${s.background === 1 ? '' : 's'}` : 'In background'
+}
+
 export const sourceLabel: Record<Session['source'], string> = {
   codex: 'Codex',
   desktop: 'Desktop app',

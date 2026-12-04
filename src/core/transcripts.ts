@@ -1,5 +1,6 @@
 import { open, readdir, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { BackgroundTasks, parseTaskLine } from './backgroundTasks.js'
 import { addTokens, emptyTokens, type TokenCounts } from './types.js'
 
 const HOUR = 3_600_000
@@ -102,26 +103,42 @@ export class TokenLedger {
   private readonly sessions = new Map<string, SessionTally>()
   private readonly hourly = new Map<number, TokenCounts>()
   private readonly paths = new Map<string, string>()
+  private readonly background = new BackgroundTasks()
+  private scanned = false
+  /** Scans and refreshes share file cursors, so they run one at a time. */
+  private lock: Promise<void> = Promise.resolve()
 
   constructor(private readonly root: string, private readonly horizonMs = 8 * 24 * HOUR) {}
 
-  async scan(now = Date.now()): Promise<void> {
-    const since = now - this.horizonMs
-    for (const file of await listTranscriptFiles(this.root)) {
-      if (!file.subagent) this.paths.set(file.sessionId, file.path)
-      try {
-        const info = await stat(file.path)
-        if (info.mtimeMs < since) continue
-        const cursor = this.cursors.get(file.path) ?? { offset: 0, partial: '' }
-        if (info.size < cursor.offset) Object.assign(cursor, { offset: 0, partial: '' })
-        if (info.size > cursor.offset) await this.readFrom(file, cursor, info.size)
-        this.cursors.set(file.path, cursor)
-      } catch {
-        // Deleted between listing and reading.
+  scan(now = Date.now()): Promise<void> {
+    return this.exclusive(async () => {
+      const since = now - this.horizonMs
+      for (const file of await listTranscriptFiles(this.root)) {
+        if (!file.subagent) this.paths.set(file.sessionId, file.path)
+        await this.readFile(file, since)
       }
-    }
-    const oldest = Math.floor(since / HOUR) * HOUR
-    for (const hour of this.hourly.keys()) if (hour < oldest) this.hourly.delete(hour)
+      const oldest = Math.floor(since / HOUR) * HOUR
+      for (const hour of this.hourly.keys()) if (hour < oldest) this.hourly.delete(hour)
+      this.scanned = true
+    })
+  }
+
+  /** Reads what one session's main transcript gained since the last scan, e.g. right after a turn ends. */
+  refresh(sessionId: string): Promise<void> {
+    // Before the first scan there is nothing to bring up to date, and waiting on it would stall polling.
+    if (!this.scanned) return Promise.resolve()
+    return this.exclusive(async () => {
+      const path = this.paths.get(sessionId)
+      if (path) await this.readFile({ path, sessionId, subagent: false }, 0)
+    })
+  }
+
+  /**
+   * Background tasks the session's current process (started at `since`) is still waiting on, or
+   * null until the first scan has read the transcripts.
+   */
+  backgroundTasks(sessionId: string, since: number, now = Date.now()): number | null {
+    return this.scanned ? this.background.count(sessionId, since, now) : null
   }
 
   sessionTokens(sessionId: string): TokenCounts {
@@ -145,6 +162,25 @@ export class TokenLedger {
     return sum
   }
 
+  private exclusive(task: () => Promise<void>): Promise<void> {
+    const run = this.lock.then(task)
+    this.lock = run.catch(() => undefined)
+    return run
+  }
+
+  private async readFile(file: TranscriptFile, modifiedSince: number): Promise<void> {
+    try {
+      const info = await stat(file.path)
+      if (info.mtimeMs < modifiedSince) return
+      const cursor = this.cursors.get(file.path) ?? { offset: 0, partial: '' }
+      if (info.size < cursor.offset) Object.assign(cursor, { offset: 0, partial: '' })
+      if (info.size > cursor.offset) await this.readFrom(file, cursor, info.size)
+      this.cursors.set(file.path, cursor)
+    } catch {
+      // Deleted between listing and reading.
+    }
+  }
+
   private async readFrom(file: TranscriptFile, cursor: FileCursor, size: number): Promise<void> {
     const handle = await open(file.path, 'r')
     try {
@@ -155,7 +191,13 @@ export class TokenLedger {
         cursor.offset += bytesRead
         const lines = (cursor.partial + buffer.subarray(0, bytesRead).toString('utf8')).split('\n')
         cursor.partial = lines.pop() ?? ''
-        for (const line of lines) this.record(parseUsageLine(line), file)
+        for (const line of lines) {
+          this.record(parseUsageLine(line), file)
+          if (file.subagent) continue
+          // A background agent's own tasks are its business; its notification waits for them.
+          const task = parseTaskLine(line)
+          if (task) this.background.record(file.sessionId, task)
+        }
       }
     } finally {
       await handle.close()

@@ -4,7 +4,7 @@ import type { Settings } from '../../shared/types'
 import { formatLimitWindow, type UsageGauge } from '../../shared/usageDisplay'
 import {
   formatAge, formatClock, formatDuration, formatReset, formatTokens,
-  limitLevel, shortModel, sourceLabel, statusLabel, tokenValue,
+  limitLevel, sessionStatusText, shortModel, sourceLabel, tokenValue,
 } from './format'
 import { IconClose, IconSnooze, SourceIcon, StatusIcon } from './icons'
 
@@ -134,7 +134,7 @@ export const BlockedBadge = ({ attention, settings }: { attention: AttentionStat
 
 const tooltip = (s: Session, settings: Settings) => [
   s.title,
-  `${statusLabel[s.status]}${s.waitingFor ? `: ${s.waitingFor}` : ''}`,
+  `${sessionStatusText(s)}${s.waitingFor ? `: ${s.waitingFor}` : ''}`,
   ...(settings.features.pendingQuestion && s.pendingPrompt ? [`“${s.pendingPrompt}”`] : []),
   `${s.project} · ${sourceLabel[s.source]}${shortModel(s.model) ? ` · ${shortModel(s.model)}` : ''}`,
   ...(s.tokens && settings.usageProviders.claude
@@ -178,7 +178,9 @@ export const SessionRow = ({ s, settings, now, open }: RowProps) => {
   const snoozed = !!s.snoozedUntil
   const age = s.status === 'waiting'
     ? (snoozed ? `snoozed · ${formatDuration(s.snoozedUntil! - now)} left` : `waiting ${formatAge(s.statusSince, now)}`)
-    : s.status === 'busy' ? formatAge(s.startedAt, now) : `${formatAge(s.statusSince, now)} ago`
+    : s.background !== undefined
+      ? sessionStatusText(s).toLowerCase()
+      : s.status === 'busy' ? formatAge(s.startedAt, now) : `${formatAge(s.statusSince, now)} ago`
   const tokens = s.tokens && settings.usageProviders.claude ? formatTokens(tokenValue(s.tokens, settings.tokenMetric)) : '–'
   const sourceTag = s.source === 'codex' ? 'Codex' : s.source === 'vscode' ? 'vsc' : 'tty'
   const ask = settings.features.pendingQuestion && s.status === 'waiting' ? s.pendingPrompt : null
@@ -189,7 +191,7 @@ export const SessionRow = ({ s, settings, now, open }: RowProps) => {
     return (
       <div className="row-wrap">
         <button className={`row row-compact ${classes}`} onClick={() => open(s.id)} title={tooltip(s, settings)}>
-          <StatusIcon status={s.status} theme={settings.theme} size={14} />
+          <StatusIcon status={s.status} theme={settings.theme} size={14} background={s.background !== undefined} />
           <span className="ttl">
             {s.source !== 'desktop' && <span className="muted src-tag">{sourceTag} </span>}
             {s.title}
@@ -204,7 +206,7 @@ export const SessionRow = ({ s, settings, now, open }: RowProps) => {
   return (
     <div className="row-wrap">
       <button className={`row ${classes}`} onClick={() => open(s.id)} title={tooltip(s, settings)}>
-        <StatusIcon status={s.status} theme={settings.theme} />
+        <StatusIcon status={s.status} theme={settings.theme} background={s.background !== undefined} />
         <span className="row-main">
           <span className="ttl">{s.title}</span>
           <span className="sub muted">
@@ -226,8 +228,8 @@ export const SessionDetail = ({ s, settings, now, open }: RowProps) => {
   return (
     <div className="detail">
       <div className={`detail-status st-text-${s.status}`}>
-        <StatusIcon status={s.status} theme={settings.theme} size={14} />
-        {statusLabel[s.status]} · {formatAge(s.statusSince, now)}
+        <StatusIcon status={s.status} theme={settings.theme} size={14} background={s.background !== undefined} />
+        {sessionStatusText(s)} · {formatAge(s.statusSince, now)}
         {s.snoozedUntil && <span className="muted"> · snoozed {formatDuration(s.snoozedUntil - now)}</span>}
       </div>
       <div className="detail-title">{s.title}</div>

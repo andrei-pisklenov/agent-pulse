@@ -59,4 +59,21 @@ describe('TokenLedger', () => {
     expect(ledger.totalSince(NOW - 3_600_000).output).toBe(7)
     expect(ledger.totalSince(NOW - 7 * 86_400_000).output).toBe(57)
   })
+
+  it('tracks background tasks of the main transcript, and refreshes one session on demand', async () => {
+    const at = new Date(NOW - 1000).toISOString()
+    const launch = JSON.stringify({ type: 'user', timestamp: at, toolUseResult: { backgroundTaskId: 'b1' } }) + '\n'
+    const file = join(project, 'abc.jsonl')
+    await writeFile(file, launch)
+    // A subagent's own tasks don't count for the session.
+    await writeFile(join(project, 'abc', 'subagents', 'agent-1.jsonl'), launch.replace('b1', 'b2'))
+    const ledger = new TokenLedger(root)
+    expect(ledger.backgroundTasks('abc', 0, NOW)).toBeNull()
+    await ledger.scan(NOW)
+    expect(ledger.backgroundTasks('abc', 0, NOW)).toBe(1)
+    expect(ledger.backgroundTasks('abc', NOW, NOW)).toBe(0)
+    await appendFile(file, JSON.stringify({ type: 'queue-operation', operation: 'enqueue', timestamp: at, content: '<task-notification><task-id>b1</task-id><status>completed</status></task-notification>' }) + '\n')
+    await ledger.refresh('abc')
+    expect(ledger.backgroundTasks('abc', 0, NOW)).toBe(0)
+  })
 })

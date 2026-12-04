@@ -138,7 +138,8 @@ const main = async () => {
     ])
     codexSessions = sessions
     // Limits only move while sessions run, so the probes follow the activity.
-    if (collector.snapshot().sessions.some(s => s.status === 'busy')) tracks.claude.active = true
+    // Background tasks alone (tests, builds) don't use the plan.
+    if (collector.snapshot().sessions.some(s => s.status === 'busy' && s.background === undefined)) tracks.claude.active = true
     if (sessions.some(s => s.status === 'busy')) tracks.codex.active = true
     await publish()
     setTimeout(() => void pollSessions(), SESSIONS_MS)

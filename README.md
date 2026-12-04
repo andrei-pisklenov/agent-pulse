@@ -28,7 +28,7 @@ It takes a few minutes, most of them spent downloading Electron. To do it by han
 
 ## What it shows
 
-- **Every session in one place.** Terminal `claude`, the Claude desktop app (Code tab) and the VS Code extension, grouped by what they need from you: *needs input*, *running*, *finished* (until you open it) and *idle*. Desktop sessions that ended in the last 24 hours are listed too.
+- **Every session in one place.** Terminal `claude`, the Claude desktop app (Code tab) and the VS Code extension, grouped by what they need from you: *needs input*, *running*, *finished* (until you open it) and *idle*. A session whose turn is over but whose background commands, agents or workflows are still going stays under *running*, marked *in background*, and only finishes when that work is done. Desktop sessions that ended in the last 24 hours are listed too.
 - **Running Codex tasks.** Active turns from Codex Desktop appear under **Running**, including chats created or forked by an agent. Click a Codex row to open its chat.
 - **What a waiting session is asking.** The question or the permission it needs, read from the end of its transcript. If it can wait, snooze it for 15 minutes.
 - **Your plan limits.** The 5-hour session and weekly bars with their reset times, plus a pace forecast such as "runs out Thu 11:40" or "~84% at reset".
@@ -129,6 +129,7 @@ flowchart LR
 | Live status | `~/.claude/sessions/<pid>.json`, which every running Claude Code process writes (`busy` / `waiting` / `idle`) |
 | Running Codex tasks | Reads thread titles and turn status from the local Codex Desktop databases. A turn with no recorded activity for 30 minutes drops off the list to clear entries left behind by an interrupted app. |
 | Desktop titles, "opened since finished" | `~/Library/Application Support/Claude/claude-code-sessions/**/local_*.json` |
+| Background tasks | Launches and `<task-notification>` ends in the same transcripts. Tasks from before the current `claude` process started don't count. |
 | Tokens | `message.usage` in `~/.claude/projects/**/*.jsonl`, read incrementally; subagents count toward their parent |
 | Daily totals (30 days) | The same transcripts, summed per day once an hour into `~/Library/Application Support/agent-pulse/history.json`; only bytes added since the last run are read |
 | Plan limits | Starts `claude` in a hidden pseudo-terminal, types `/usage` and reads the screen. It uses Claude Code's own sign-in, spends no model tokens and writes no transcript. |

@@ -4,8 +4,9 @@ export type SessionSource = 'desktop' | 'vscode' | 'cli' | 'codex'
 export type RawStatus = 'busy' | 'waiting' | 'idle'
 
 /**
- * Status shown in the panel. `finished` is an idle session whose last turn ended while
- * nobody looked at it (cleared once it is opened); `ended` is a recent session whose process is gone.
+ * Status shown in the panel. `busy` includes a session whose turn is over but whose background tasks
+ * still run; `finished` is an idle session whose last turn ended while nobody looked at it (cleared
+ * once it is opened); `ended` is a recent session whose process is gone.
  */
 export type SessionStatus = 'waiting' | 'busy' | 'finished' | 'idle' | 'ended'
 
@@ -32,6 +33,11 @@ export interface Session {
   pendingPrompt: string | null
   /** Waiting, but snoozed by the user until this time (ms epoch). */
   snoozedUntil: number | null
+  /**
+   * Set on a `busy` session whose turn is over but which still waits on background work it started
+   * (commands, agents, workflows): how many tasks are still running.
+   */
+  background?: number
   /** When the current status began (ms epoch). */
   statusSince: number
   startedAt: number

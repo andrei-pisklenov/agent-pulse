@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { SessionStatus } from '../../core/types'
 import type { PanelState } from '../../shared/types'
-import { formatAge, formatReset, groupSessions, limitLevel, statusLabel } from './format'
+import { formatAge, formatReset, groupSessions, limitLevel, sessionStatusText } from './format'
 import { IconMenu, IconVertical, Logo, StatusIcon } from './icons'
 import { BlockedBadge, CodexLimitBars, LimitBars, SessionDetail, SessionRow, type ViewProps } from './parts'
 
@@ -50,8 +50,8 @@ export const Strip = (props: ViewProps & { panel: PanelState }) => {
         ))}
         {gauges.length > 0 && <span className="sep-v" />}
         {active.map(s => (
-          <button key={s.id} className="tick" onClick={() => open(s.id)} title={`${statusLabel[s.status]}: ${s.title}`}>
-            <StatusIcon status={s.status} theme={settings.theme} size={12} />
+          <button key={s.id} className="tick" onClick={() => open(s.id)} title={`${sessionStatusText(s)}: ${s.title}`}>
+            <StatusIcon status={s.status} theme={settings.theme} size={12} background={s.background !== undefined} />
             <span className="ellipsis">{s.title}</span>
           </button>
         ))}
@@ -111,7 +111,7 @@ export const Strip = (props: ViewProps & { panel: PanelState }) => {
               onClick={() => open(s.id)}
               onMouseEnter={() => setDrawer({ kind: 'session', id: s.id })}
             >
-              <StatusIcon status={s.status} theme={settings.theme} size={14} />
+              <StatusIcon status={s.status} theme={settings.theme} size={14} background={s.background !== undefined} />
               <span className={`ellipsis ${s.status === 'finished' ? 'bold' : ''}`}>{s.title}</span>
               <span className="muted num">{formatAge(s.statusSince, now)}</span>
             </button>

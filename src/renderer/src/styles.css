@@ -113,6 +113,7 @@ html, body {
 
 .glyph.st-waiting { color: var(--waiting); animation: blink 1.4s steps(2, start) infinite; }
 .glyph.st-busy { color: var(--busy); }
+.glyph.st-background { opacity: .55; }
 .glyph.st-finished { color: var(--done); }
 .glyph.st-idle, .glyph.st-ended { color: var(--idle); }
 
@@ -137,6 +138,12 @@ html, body {
   border: 2px solid var(--busy-track);
   border-top-color: var(--busy);
   animation: spin 1s linear infinite;
+}
+/* Only background tasks are running: the same spinner, fainter and slower. */
+.icon-spinner.st-background {
+  border-style: dotted;
+  opacity: .6;
+  animation-duration: 2.4s;
 }
 .icon-alert {
   display: inline-flex;

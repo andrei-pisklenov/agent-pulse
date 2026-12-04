@@ -89,7 +89,10 @@ export class Collector {
       seen.add(l.sessionId)
       const desktop = l.hostSessionId ? this.desktop.get(l.hostSessionId) : undefined
       const prev = this.states.get(l.sessionId)
-      const derived = deriveStatus(prev, l, desktop, now)
+      // A turn just ended: read what it launched before deciding whether the session is done.
+      if (l.status === 'idle' && prev && prev.raw !== 'idle') await this.ledger.refresh(l.sessionId).catch(() => undefined)
+      const background = l.status === 'idle' ? this.ledger.backgroundTasks(l.sessionId, l.startedAt, now) : 0
+      const derived = deriveStatus(prev, l, desktop, now, background)
       if (prev?.raw === 'waiting' && derived.state.raw !== 'waiting') this.recordWait(derived.state.rawSince - prev.rawSince)
       this.states.set(l.sessionId, derived.state)
       const waiting = derived.status === 'waiting'
@@ -105,6 +108,7 @@ export class Collector {
         waitingFor: waiting ? l.waitingFor : null,
         pendingPrompt: path ? await readPendingPrompt(path) : null,
         snoozedUntil: waiting ? this.activeSnooze(l.sessionId, now) : null,
+        ...(derived.background !== null && { background: derived.background }),
         statusSince: derived.statusSince,
         startedAt: l.startedAt,
         hostSessionId: l.hostSessionId,

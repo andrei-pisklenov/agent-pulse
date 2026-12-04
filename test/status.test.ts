@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { DesktopSession } from '../src/core/desktopSessions.js'
 import type { LiveSession } from '../src/core/liveSessions.js'
-import { compareSessions, deriveStatus, projectName } from '../src/core/status.js'
+import { BACKGROUND_GRACE_MS, compareSessions, deriveStatus, projectName } from '../src/core/status.js'
 
 const live = (status: LiveSession['status'], statusUpdatedAt: number): LiveSession => ({
   pid: 1, sessionId: 's', cwd: '/x', startedAt: 0, source: 'desktop', name: null,
@@ -28,6 +28,38 @@ describe('deriveStatus', () => {
     expect(deriveStatus(done, live('waiting', 30), undefined, 30)).toMatchObject({
       status: 'waiting', state: { finishedAt: null },
     })
+  })
+})
+
+describe('deriveStatus with background tasks', () => {
+  const busy = deriveStatus(undefined, live('busy', 10), undefined, 10).state
+
+  it('keeps a session running while its background tasks run, without marking it finished', () => {
+    const bg = deriveStatus(busy, live('idle', 20), undefined, 20, 2)
+    expect(bg).toMatchObject({ status: 'busy', background: 2, state: { background: true, finishedAt: null } })
+  })
+
+  it('marks it finished when the work ended without a new turn, after a grace period', () => {
+    const bg = deriveStatus(busy, live('idle', 20), undefined, 20, 1).state
+    const grace = deriveStatus(bg, live('idle', 20), undefined, 100, 0)
+    expect(grace).toMatchObject({ status: 'busy', background: 0 })
+    expect(deriveStatus(grace.state, live('idle', 20), undefined, 100 + BACKGROUND_GRACE_MS - 1, 0).status).toBe('busy')
+    const done = deriveStatus(grace.state, live('idle', 20), undefined, 100 + BACKGROUND_GRACE_MS, 0)
+    expect(done).toMatchObject({ status: 'finished', statusSince: 100, background: null })
+  })
+
+  it('finishes normally when the task wakes Claude for another turn', () => {
+    const bg = deriveStatus(busy, live('idle', 20), undefined, 20, 1).state
+    const grace = deriveStatus(bg, live('idle', 20), undefined, 100, 0).state
+    const woke = deriveStatus(grace, live('busy', 101), undefined, 101, 0)
+    expect(woke.background).toBeNull()
+    expect(deriveStatus(woke.state, live('idle', 200), undefined, 200, 0)).toMatchObject({ status: 'finished', statusSince: 200 })
+  })
+
+  it('keeps the last known state while the tasks are not known yet', () => {
+    const bg = deriveStatus(busy, live('idle', 20), undefined, 20, 1).state
+    expect(deriveStatus(bg, live('idle', 20), undefined, 30, null)).toMatchObject({ status: 'busy', state: { background: true } })
+    expect(deriveStatus(undefined, live('idle', 20), undefined, 30, null).status).toBe('idle')
   })
 })
 

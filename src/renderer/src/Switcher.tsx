@@ -124,7 +124,7 @@ export const Switcher = () => {
             onMouseMove={() => setSelected(i)}
             onClick={() => api.openSession(s.id)}
           >
-            <StatusIcon status={s.status} theme={settings.theme} />
+            <StatusIcon status={s.status} theme={settings.theme} background={s.background !== undefined} />
             <span className="sw-main">
               <span className="ttl">{s.title}</span>
               <span className="muted sw-sub ellipsis">
