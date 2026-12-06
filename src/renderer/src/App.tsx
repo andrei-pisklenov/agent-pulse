@@ -12,6 +12,8 @@ const api = window.pulse
 
 const DRAG_THRESHOLD = 4
 const COLLAPSE_DELAY_MS = 600
+/** Pointer movement (px) that still counts as resting on the pill; more restarts the hover delay. */
+const REST_SLOP = 5
 
 const emptySnapshot: Snapshot = {
   sessions: [], limits: null, totals: { today: emptyTokens(), week: emptyTokens() },
@@ -41,6 +43,9 @@ export const App = () => {
   const press = useRef<{ x: number, y: number, id: number } | null>(null)
   const suppressClick = useRef(false)
   const leaveTimer = useRef<number | undefined>(undefined)
+  /** Pending expand of the pill, and where the pointer was when its wait (re)started. */
+  const enterTimer = useRef<number | undefined>(undefined)
+  const restPoint = useRef<{ x: number, y: number } | null>(null)
   const now = useNow(15_000)
   const gauges = usageGauges(settings.usageProviders, snapshot)
   useTrayIcon(settings.trayIcon, settings.crabDance, snapshot.sessions, gauges)
@@ -92,12 +97,49 @@ export const App = () => {
     }
   }
 
-  const onEnter = () => {
-    window.clearTimeout(leaveTimer.current)
+  const cancelExpand = () => {
+    window.clearTimeout(enterTimer.current)
+    enterTimer.current = undefined
+    restPoint.current = null
+  }
+  const expandNow = () => {
+    cancelExpand()
     setHovered(true)
   }
+  useEffect(() => () => {
+    window.clearTimeout(enterTimer.current)
+    window.clearTimeout(leaveTimer.current)
+  }, [])
+
+  /**
+   * Expands once the pointer has rested on the pill for the hover delay. Any real movement starts the
+   * wait again, so a pointer passing over or sliding along the pill (say, on its way to the Dock) never
+   * opens it. Runs on every move inside the window, so it only touches refs until it expands.
+   * React hands each event the latest render's handler, so `hovered` and the delay are current.
+   */
+  const waitForRest = (x: number, y: number) => {
+    if (hovered) return
+    const delay = settings.hoverDelayMs
+    if (delay <= 0) {
+      expandNow()
+      return
+    }
+    const p = restPoint.current
+    if (p && enterTimer.current !== undefined && Math.hypot(x - p.x, y - p.y) <= REST_SLOP) return
+    window.clearTimeout(enterTimer.current)
+    restPoint.current = { x, y }
+    enterTimer.current = window.setTimeout(expandNow, delay)
+  }
+
+  const onEnter = (e: React.MouseEvent) => {
+    window.clearTimeout(leaveTimer.current)
+    // Back within the collapse grace period: still expanded, nothing to wait for.
+    waitForRest(e.clientX, e.clientY)
+  }
+  const onMove = (e: React.MouseEvent) => waitForRest(e.clientX, e.clientY)
   const onLeave = () => {
-    if (dragging) return
+    cancelExpand()
+    if (dragging || !hovered) return
     window.clearTimeout(leaveTimer.current)
     leaveTimer.current = window.setTimeout(() => setHovered(false), COLLAPSE_DELAY_MS)
   }
@@ -105,6 +147,10 @@ export const App = () => {
   const open = useCallback((id: string) => api.openSession(id), [])
 
   const expanded = !settings.collapseToPill || hovered || dragging || panel.forceExpanded
+  // A click on the resting pill opens it at once (a drop after dragging is not a click: see onClickCapture).
+  const onClick = () => {
+    if (!expanded) expandNow()
+  }
   const view = {
     ...snapshot,
     codex: displayedCodex(settings.usageProviders, snapshot.codex),
@@ -121,7 +167,9 @@ export const App = () => {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onClickCapture={onClickCapture}
+      onClick={onClick}
       onMouseEnter={onEnter}
+      onMouseMove={onMove}
       onMouseLeave={onLeave}
     >
       {!expanded

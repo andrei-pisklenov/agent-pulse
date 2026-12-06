@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { app } from 'electron'
 import {
-  COMPACT_SCALE, defaultSettings, type CheckId, type CheckState, type Edge, type Orientation, type Settings, type TrayText,
+  COMPACT_SCALE, defaultSettings, HOVER_DELAY, type CheckId, type CheckState, type Edge, type Orientation, type Settings, type TrayText,
   type UsageProviders,
 } from '../shared/types'
 
@@ -55,6 +55,8 @@ export const loadStored = (): Stored => {
     settings.usageProviders = readUsageProviders(raw.settings?.usageProviders)
     const scale = Number(settings.compactScale)
     settings.compactScale = Number.isFinite(scale) ? Math.min(COMPACT_SCALE.max, Math.max(COMPACT_SCALE.min, scale)) : 1
+    const delay = Number(settings.hoverDelayMs)
+    settings.hoverDelayMs = Number.isFinite(delay) ? Math.min(HOVER_DELAY.max, Math.max(0, delay)) : defaultSettings.hoverDelayMs
     const setup = { checks: { ...raw.setup?.checks }, welcomeDone: raw.setup?.welcomeDone === true }
     const warned = Array.isArray(raw.warned) ? raw.warned.filter(w => typeof w === 'string') : []
     return { settings, position: raw.position ?? null, setup, warned }

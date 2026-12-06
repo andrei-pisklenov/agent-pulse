@@ -48,6 +48,8 @@ export interface Settings {
   density: Density
   /** Rest as a pill and expand on hover; when false the full panel always shows. */
   collapseToPill: boolean
+  /** How long (ms) the pointer must rest on the pill before it expands; 0 expands at once. */
+  hoverDelayMs: number
   alwaysOnTop: boolean
   notifyWaiting: boolean
   sound: boolean
@@ -95,12 +97,16 @@ export interface QuietHours {
 /** Range of the compact-size slider. */
 export const COMPACT_SCALE = { min: 0.6, max: 1.8 } as const
 
+/** Range of the hover-delay slider, in ms. */
+export const HOVER_DELAY = { max: 1000, step: 50 } as const
+
 export const defaultSettings: Settings = {
   theme: 'glass',
   layout: 'auto',
   horizontalStyle: 'chips',
   density: 'comfortable',
   collapseToPill: true,
+  hoverDelayMs: 300,
   alwaysOnTop: true,
   notifyWaiting: true,
   sound: true,

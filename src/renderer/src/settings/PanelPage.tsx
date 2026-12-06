@@ -1,9 +1,11 @@
 import type { Session } from '../../../core/types'
-import { COMPACT_SCALE, type PanelState, type Settings, type Theme } from '../../../shared/types'
+import { COMPACT_SCALE, HOVER_DELAY, type PanelState, type Settings, type Theme } from '../../../shared/types'
 import type { UsageGauge } from '../../../shared/usageDisplay'
 import { compactScale, pillThickness } from '../CompactSize'
 import { Pill } from '../Pill'
 import { Group, icons, PageHeader, Row, save, Segmented, Select, Switch, Tile } from './ui'
+
+const formatSeconds = (ms: number) => `${(ms / 1000).toFixed(ms % 100 === 0 ? 1 : 2)} s`
 
 export const ThemeChoices = ({ theme, onChange }: { theme: Theme, onChange: (theme: Theme) => void }) => (
   <div className="s-choices two" role="radiogroup" aria-label="Panel theme">
@@ -68,6 +70,24 @@ export const PanelPage = ({ settings, panel, sessions, gauges, now }: {
       <Group title="At rest">
         <Row label="Rest as a pill, expand on hover">
           <Switch label="Rest as a pill" checked={settings.collapseToPill} onChange={collapseToPill => save({ collapseToPill })} />
+        </Row>
+        <Row
+          label="Hover delay"
+          hint={settings.hoverDelayMs > 0
+            ? `Opens once the pointer rests on the pill for ${formatSeconds(settings.hoverDelayMs)}`
+            : 'Opens as soon as the pointer touches the pill'}
+        >
+          <input
+            type="range"
+            className="s-range"
+            aria-label="Hover delay"
+            min={0}
+            max={HOVER_DELAY.max}
+            step={HOVER_DELAY.step}
+            value={settings.hoverDelayMs}
+            disabled={!settings.collapseToPill}
+            onChange={e => save({ hoverDelayMs: Number(e.target.value) })}
+          />
         </Row>
         <Row label="Match the Dock’s size" hint={panel.dockSize === null ? 'The Dock is hidden, so the size below is used' : `Follows the Dock, ${panel.dockSize} px right now`}>
           <Switch label="Match the Dock’s size" checked={settings.compactMatchDock} onChange={compactMatchDock => save({ compactMatchDock })} />

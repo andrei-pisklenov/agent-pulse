@@ -40,7 +40,7 @@ Click a row to jump to that session. Desktop sessions open in the Claude app, VS
 
 ## Out of your way
 
-At rest the panel shrinks to a small pill showing your limits and the three counts. Hover over it to see everything. Drag it anywhere: it snaps to screen edges and corners, and it stands upright on the sides.
+At rest the panel shrinks to a small pill showing your limits and the three counts. Rest the pointer on it for a moment, or click it, to see everything; a pointer just passing by leaves it closed. The wait is 0.3 s by default, adjustable in Settings → Panel. Drag it anywhere: it snaps to screen edges and corners, and it stands upright on the sides.
 
 While the Dock is showing, the pill matches its size by default, so it lines up with the Dock's icons and follows when you resize the Dock. To pick a size yourself, switch off **Match the Dock's size** in **Settings › Panel** and drag the slider; the pill on your screen and the preview next to the slider follow as you go.
 
