@@ -61,7 +61,8 @@ export interface Settings {
   features: Features
   tokenMetric: TokenMetric
   usageProviders: UsageProviders
-  limitsRefreshMinutes: number
+  /** Minutes between limit checks; 0 checks automatically, more often while sessions run. */
+  limitsCheckMinutes: number
   trayIcon: TrayIcon
   /** How the crab icon moves while sessions run. */
   crabDance: CrabDance
@@ -116,7 +117,7 @@ export const defaultSettings: Settings = {
   features: { paceForecast: true, pendingQuestion: true, blockedTime: true, quickSwitcher: true },
   tokenMetric: 'noCacheRead',
   usageProviders: { claude: true, codex: true },
-  limitsRefreshMinutes: 5,
+  limitsCheckMinutes: 0,
   trayIcon: 'crab',
   crabDance: 'walk',
   trayText: 'counts',
@@ -242,7 +243,7 @@ export type ToWorker
   = | { type: 'markRead', id: string }
     | { type: 'refreshLimits' }
     | { type: 'snooze', id: string, until: number | null }
-    | { type: 'configure', limitsRefreshMinutes: number, usageProviders: UsageProviders }
+    | { type: 'configure', limitsCheckMinutes: number, usageProviders: UsageProviders }
     | { type: 'refreshHistory' }
 
 export type FromWorker

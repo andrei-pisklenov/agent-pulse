@@ -188,7 +188,7 @@ A few things to know:
 - **The `/usage` probe** is a real `claude` process, started in its own empty folder (`~/Library/Application Support/agent-pulse/probe`). On the first run it accepts Claude Code's "trust this folder" prompt for that folder only.
   - It starts with no MCP servers and with hooks switched off (`--strict-mcp-config`, `disableAllHooks`), since `/usage` needs neither. Your settings and plugins still load.
   - It sets `AGENT_PULSE_PROBE=1`, so a hook can skip it with `[ -n "$AGENT_PULSE_PROBE" ] && exit 0`.
-  - It runs every 5 minutes while a Claude session is working, and every 20 minutes when nothing ran in between (use on claude.ai or other devices then shows up within 20 minutes). It also runs right after a limit resets. Codex limits follow the same rule with Codex tasks. Pick a different interval under **Check limits** in **Settings › Usage**.
+  - It runs more often while a Claude session is working and less often when nothing runs. Each check moves the wait one step, down to 1 minute while sessions work and up to 20 minutes when idle (1, 2, 3, 4, 5, 10, 20). Work that starts after a quiet spell is checked within 4 minutes, and use on claude.ai or other devices shows up within 20 minutes. It also runs right after a limit resets. Codex limits follow the same rule with Codex tasks. Pick a fixed interval instead under **Check limits** in **Settings › Usage**.
 - **Finding `claude`.** The app looks for `claude` in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then on your login shell's `PATH`.
 
 ## Development

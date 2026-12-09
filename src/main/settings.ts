@@ -55,6 +55,16 @@ export const loadStored = (): Stored => {
     settings.usageProviders = readUsageProviders(raw.settings?.usageProviders)
     const scale = Number(settings.compactScale)
     settings.compactScale = Number.isFinite(scale) ? Math.min(COMPACT_SCALE.max, Math.max(COMPACT_SCALE.min, scale)) : 1
+    // limitsRefreshMinutes had a fixed 5-minute default, which gave way to automatic checks;
+    // an interval picked on purpose is kept.
+    const legacy = settings as Partial<Record<string, unknown>>
+    if (raw.settings?.limitsCheckMinutes === undefined) {
+      const old = Number(legacy.limitsRefreshMinutes)
+      settings.limitsCheckMinutes = Number.isFinite(old) && old > 0 && old !== 5 ? old : 0
+    }
+    delete legacy.limitsRefreshMinutes
+    const check = Number(settings.limitsCheckMinutes)
+    settings.limitsCheckMinutes = Number.isFinite(check) && check >= 0 ? check : defaultSettings.limitsCheckMinutes
     const delay = Number(settings.hoverDelayMs)
     settings.hoverDelayMs = Number.isFinite(delay) ? Math.min(HOVER_DELAY.max, Math.max(0, delay)) : defaultSettings.hoverDelayMs
     const setup = { checks: { ...raw.setup?.checks }, welcomeDone: raw.setup?.welcomeDone === true }

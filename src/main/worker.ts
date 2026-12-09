@@ -4,7 +4,9 @@
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { Collector, defaultClaudePaths, probeDue, probeUsage, UsageHistory, type CollectorState, type ProbeTrack } from '../core'
+import {
+  Collector, defaultClaudePaths, newProbeTrack, probeDue, probed, probeUsage, UsageHistory, type CollectorState, type ProbeTrack,
+} from '../core'
 import { readCodexSessions } from '../core/codexSessions'
 import { probeCodexUsage } from '../core/codexUsage'
 import { compareSessions } from '../core/status'
@@ -16,6 +18,8 @@ const SLOW_MS = 10_000
 /** Daily totals for the Usage page: once an hour, starting after the first scans have settled. */
 const HISTORY_MS = 60 * 60_000
 const HISTORY_FIRST_MS = 30_000
+/** How often it looks whether a limits probe is due; the look itself costs nothing. */
+const LIMITS_TICK_MS = 15_000
 
 const userData = process.env.PULSE_USER_DATA ?? process.cwd()
 const probeDir = join(userData, 'probe')
@@ -45,7 +49,8 @@ const loadState = async (): Promise<Partial<CollectorState>> => {
 
 const main = async () => {
   const collector = new Collector({ hiddenCwds: [probeDir], initialState: await loadState() })
-  let limitsEveryMs = 5 * 60_000
+  /** The chosen fixed interval, or null to check automatically. */
+  let limitsEveryMs: number | null = null
   let limitsTimer: NodeJS.Timeout | undefined
   let probing = false
   /** A refresh was asked for while a probe ran; run another when it ends. */
@@ -57,8 +62,8 @@ const main = async () => {
   let codexSessions: Session[] = []
   // Per provider: when its limits were read and whether its sessions ran since.
   const tracks: Record<'claude' | 'codex', ProbeTrack> = {
-    claude: { lastAt: null, active: false, resetsAt: [] },
-    codex: { lastAt: null, active: false, resetsAt: [] },
+    claude: newProbeTrack(),
+    codex: newProbeTrack(),
   }
   const history = new UsageHistory(defaultClaudePaths().transcripts, historyPath)
   let historyTimer: NodeJS.Timeout | undefined
@@ -108,7 +113,7 @@ const main = async () => {
     const now = Date.now()
     const due = (provider: 'claude' | 'codex') => providers[provider] && (force || probeDue(tracks[provider], limitsEveryMs, now))
     const mark = (provider: 'claude' | 'codex', resetsAt: (number | null)[]) => {
-      tracks[provider] = { lastAt: now, active: false, resetsAt }
+      tracks[provider] = probed(tracks[provider], now, resetsAt)
     }
     try {
       // A provider that is switched off, or idle since its last probe, is not probed.
@@ -127,7 +132,7 @@ const main = async () => {
     } finally {
       probing = false
       if (again) void refreshLimits(true)
-      else limitsTimer = setTimeout(() => void refreshLimits(), Math.min(limitsEveryMs, 60_000 * 5))
+      else limitsTimer = setTimeout(() => void refreshLimits(), LIMITS_TICK_MS)
     }
   }
 
@@ -164,7 +169,7 @@ const main = async () => {
     } else if (message.type === 'refreshLimits') {
       void refreshLimits(true)
     } else if (message.type === 'configure') {
-      limitsEveryMs = Math.max(1, message.limitsRefreshMinutes) * 60_000
+      limitsEveryMs = message.limitsCheckMinutes > 0 ? message.limitsCheckMinutes * 60_000 : null
       const turnedOn = (message.usageProviders.claude && !providers.claude) || (message.usageProviders.codex && !providers.codex)
       providers = message.usageProviders
       // Fetch a provider's limits right away when it is switched back on.

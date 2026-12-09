@@ -80,7 +80,7 @@ const startWorker = () => {
 }
 
 const configureWorker = () =>
-  toWorker({ type: 'configure', limitsRefreshMinutes: settings.limitsRefreshMinutes, usageProviders: settings.usageProviders })
+  toWorker({ type: 'configure', limitsCheckMinutes: settings.limitsCheckMinutes, usageProviders: settings.usageProviders })
 
 const quiet = () => isQuiet(settings.quietHours, Date.now())
 
@@ -270,7 +270,7 @@ const applySettings = (patch: Partial<Settings>) => {
   if (settings.hotkey !== before.hotkey || settings.panelHotkey !== before.panelHotkey
     || settings.features.quickSwitcher !== before.features.quickSwitcher) registerHotkeys()
   if (settings.launchAtLogin !== before.launchAtLogin) syncLoginItem()
-  if (settings.limitsRefreshMinutes !== before.limitsRefreshMinutes || settings.usageProviders !== before.usageProviders) {
+  if (settings.limitsCheckMinutes !== before.limitsCheckMinutes || settings.usageProviders !== before.usageProviders) {
     configureWorker()
   }
   if (settings.notifyAfterMinutes !== before.notifyAfterMinutes) checkWaits()

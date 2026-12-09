@@ -172,6 +172,7 @@ const TotalCard = ({ title, days, shown }: { title: string, days: Day[], shown: 
 )
 
 const REFRESH_OPTIONS = [
+  { value: 0, label: 'Automatically' },
   { value: 2, label: 'Every 2 minutes' },
   { value: 5, label: 'Every 5 minutes' },
   { value: 15, label: 'Every 15 minutes' },
@@ -191,9 +192,9 @@ export const UsagePage = ({ settings, snapshot, history, now }: {
   const on = (['claude', 'codex'] as const).filter(p => settings.usageProviders[p])
   const providers = (patch: Partial<Settings['usageProviders']>) => save({ usageProviders: { ...settings.usageProviders, ...patch } })
   const checked = Math.max(snapshot.limits?.fetchedAt ?? 0, 0)
-  const refreshOptions = REFRESH_OPTIONS.some(o => o.value === settings.limitsRefreshMinutes)
+  const refreshOptions = REFRESH_OPTIONS.some(o => o.value === settings.limitsCheckMinutes)
     ? REFRESH_OPTIONS
-    : [...REFRESH_OPTIONS, { value: settings.limitsRefreshMinutes, label: `Every ${settings.limitsRefreshMinutes} minutes` }]
+    : [...REFRESH_OPTIONS, { value: settings.limitsCheckMinutes, label: `Every ${settings.limitsCheckMinutes} minutes` }]
 
   return (
     <>
@@ -261,7 +262,7 @@ export const UsagePage = ({ settings, snapshot, history, now }: {
           <Switch label="Limit pace forecast" checked={settings.features.paceForecast} onChange={paceForecast => save({ features: { ...settings.features, paceForecast } })} />
         </Row>
         <Row label="Check limits" hint={checked ? `Last checked ${formatClock(checked, now)}` : undefined}>
-          <Select label="How often to check limits" options={refreshOptions} value={settings.limitsRefreshMinutes} onChange={limitsRefreshMinutes => save({ limitsRefreshMinutes })} />
+          <Select label="How often to check limits" options={refreshOptions} value={settings.limitsCheckMinutes} onChange={limitsCheckMinutes => save({ limitsCheckMinutes })} />
           <button type="button" className="s-button" disabled={!settings.usageProviders.claude && !settings.usageProviders.codex} onClick={() => api.refreshLimits()}>Check now</button>
         </Row>
       </Group>
