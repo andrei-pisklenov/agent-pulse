@@ -32,6 +32,26 @@ describe('parseUsageScreen', () => {
     ])
   })
 
+  it('reads bars with the elapsed-time marker that 2.1.341 draws in them', () => {
+    const marked = ' Current session\r\n ██████▌           \x1b[2m┃\x1b[22m                                13% used\r\n'
+      + ' Resets 11:30pm (Europe/Berlin) · 1h 53m of 5h\r\n\r\n'
+      + ' Current week (all models)\r\n ███████████████████████████████▌       ┃           63% used\r\n'
+      + ' Resets Dec 13 at 7am (Europe/Berlin) · day 6 of 7\r\n\r\n'
+      + ' Current week (Fable)\r\n                                         ┃           0% used\r\n'
+      + ' Resets Dec 13 at 7am (Europe/Berlin)\r\n\r\n'
+      + ' What\'s contributing to your usage?'
+    const limits = parseUsageScreen(marked, NOW)
+    expect(limits?.session?.percent).toBe(13)
+    expect(limits?.session?.resetsText).toBe('11:30pm (Europe/Berlin)')
+    expect(limits?.week?.percent).toBe(63)
+    expect(limits?.week?.resetsText).toBe('Dec 13 at 7am (Europe/Berlin)')
+    expect(limits?.weekModels).toEqual([{ label: 'fable', window: expect.objectContaining({ percent: 0 }) }])
+  })
+
+  it('does not take a number from text after the label', () => {
+    expect(parseUsageScreen(' Current session Refreshing 2 items… 13% used', NOW)).toBeNull()
+  })
+
   it('returns null for a screen without bars', () => {
     expect(parseUsageScreen('Welcome back! ? for shortcuts', NOW)).toBeNull()
   })
@@ -48,6 +68,10 @@ describe('showsNoPlanUsage', () => {
   it('spots a /usage screen with only the session cost', () => {
     expect(showsNoPlanUsage(SIGNED_OUT)).toBe(true)
     expect(parseUsageScreen(SIGNED_OUT, NOW)).toBeNull()
+  })
+
+  it('knows the cost line under its 2.1.341 name', () => {
+    expect(showsNoPlanUsage(SIGNED_OUT.replace('Total cost:', 'Estimated cost:'))).toBe(true)
   })
 
   it('leaves plan screens and the welcome screen alone', () => {

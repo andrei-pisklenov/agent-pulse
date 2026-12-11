@@ -148,10 +148,11 @@ export const parseResetTime = (text: string, now = Date.now()): number | null =>
  */
 export const showsNoPlanUsage = (raw: string): boolean => {
   const text = cleanTerminalText(raw)
-  return /Total cost:/i.test(text) && !/Current (session|week)\b/i.test(text)
+  return /(Total|Estimated) cost:/i.test(text) && !/Current (session|week)\b/i.test(text)
 }
 
-const BAR = /(Current session|Current week \(([^)]+)\))\s*(\d{1,3})\s*%\s*used\s*(?:Resets\s+(.*?\)|[^C]*?(?=Current|What|$)))?/gi
+// Between label and percent: the bar and any marker in it (2.1.341 adds a `┃`), never letters or digits.
+const BAR = /(Current (?:session|week \(([^)]+)\)))[^\p{L}\p{N}]*?(\d{1,3})\s*%\s*used\s*(?:Resets\s+(.*?\)|[^C]*?(?=Current|What|$)))?/giu
 
 /** Extracts the plan-limit bars from a rendered `/usage` screen. Returns null when none were found. */
 export const parseUsageScreen = (raw: string, now = Date.now()): Limits | null => {
