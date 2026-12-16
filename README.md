@@ -33,7 +33,7 @@ It takes a few minutes, most of them spent downloading Electron. To do it by han
 - **What a waiting session is asking.** The question or the permission it needs, read from the end of its transcript. If it can wait, snooze it for 15 minutes.
 - **Your plan limits.** The 5-hour session and weekly bars with their reset times, plus a pace forecast such as "runs out Thu 11:40" or "~84% at reset".
 - **Codex in the vertical panel.** When a Codex CLI is available, the collapsed pill shows one limit for Claude and one for Codex. It prefers the 5-hour window and labels the fallback with its actual duration. Hover to see both providers’ available limits and reset times, plus Codex account token totals when available.
-- **Usage providers.** Switch **Claude**, **Codex**, both or neither on under **Settings › Usage**. A provider that is off has its limits and token counts hidden and never fetched. Both are on by default, and the session list always shows every session.
+- **Usage providers.** Switch **Claude**, **Codex**, both or neither on under **Settings › Usage**. A provider that is off has its limits and token counts hidden, and its limits are never checked. Codex usage isn't read at all; Claude transcripts still are, because the session list needs them. Both are on by default, and the session list always shows every session.
 - **Tokens and waiting time.** Tokens per session, today and this week, and how long sessions waited on you today. **Settings › Usage** adds 30-day totals and a chart of tokens per day for each provider.
 
 Click a row to jump to that session. Desktop sessions open in the Claude app, VS Code sessions in VS Code, and terminal sessions bring their Terminal or iTerm tab to the front.
@@ -60,7 +60,7 @@ Snap it to the top or bottom of the screen and it becomes a strip:
   <img src="docs/media/menubar.gif" alt="The menu bar: a pixel crab walking back and forth with its claws raised, next to the counts !1 ▶2 ✓1." width="300">
 </p>
 
-A pixel crab in the menu bar tells you the same thing at a glance. The counts next to it are sessions that need input `!`, are running `▶` and have finished `✓`. It sleeps when there is nothing to do, looks puzzled when a session needs you, gets to work while sessions run, and waves when one of them needs you. Click it for a short menu: your 5-hour and weekly limits and when they reset, the sessions that need you, a few quick switches and **Settings…**.
+A pixel crab in the menu bar tells you the same thing at a glance. The counts next to it are sessions that need input `!`, are running `▶` and have finished `✓`. It sleeps when there is nothing to do, looks puzzled when a session needs you, gets to work while sessions run, and waves when one of them needs you. Click it for a short menu: your 5-hour and weekly limits and when they reset, the sessions that need you or are working, a few quick switches and **Settings…**.
 
 <p align="center">
   <img src="docs/media/crab-moods.gif" alt="Four crab moods: asleep with a Z, puzzled with a question mark, working, and waving with both claws up." width="100%">
@@ -76,7 +76,7 @@ Prefer something calmer? There is also an octopus, a heartbeat line, twin limit 
 
 ## Quick switcher
 
-Press ⌃⌥C for a Spotlight-style list of your sessions. Type to filter, press ↵ to open one, ⇥ to switch between all, waiting, running and unread, and ⌘S to snooze. ⌃⌥P always shows or hides the panel.
+Press ⌃⌥C for a Spotlight-style list of your sessions. Type to filter, press ↵ to open one, ⇥ to switch between all, waiting, running and unread, and ⌘S to snooze. ⌃⌥P opens the full panel, and sends it back to the pill when it's already open.
 
 <p align="center">
   <img src="docs/media/switcher.png" alt="The quick switcher over a terminal window: a search field, filter tabs (All 6, Needs input 1, Running 2, Unread 1) and a list of sessions with their project, app and age." width="100%">
@@ -91,11 +91,11 @@ The glass theme follows macOS light and dark mode. If you prefer something dense
   <img src="docs/media/terminal-theme.png" alt="The panel in the terminal theme: monospaced text on a dark background, with sections titled // NEEDS INPUT, // RUNNING and // FINISHED." width="49%">
 </p>
 
-You can also make rows compact, switch the strip to status segments or a thin ticker, keep a gap to the screen edge, sit over a side Dock, or use square corners. Everything is in **Settings**. [docs/design-options.md](docs/design-options.md) explains why the defaults are what they are.
+You can also make rows compact, switch the strip to status segments or a thin ticker, keep a gap to the screen edge, sit over a side Dock, or use square corners. Everything is in **Settings**. [The panel's design notes](specs/002-panel-and-pill/research.md) explain why the defaults are what they are.
 
 ## Settings and setup
 
-Choose **Settings…** in the menu-bar menu, or in the panel's ☰ menu, for a settings window with five pages:
+Choose **Settings…** in the menu-bar menu, or in the panel's ⋯ menu, for a settings window with five pages:
 
 - **Setup** shows where your sessions come from (Claude Code in Terminal and iTerm, the Claude app, VS Code, Codex) and tests the permissions Agent Pulse needs: Automation for Terminal and iTerm, so a click brings the right tab to the front, and Notifications. macOS can't be asked quietly, so each permission has a test button; the first test makes macOS ask once, and a result that worked stays green.
 - **General** has launch at login, alerts, quiet hours, the shortcuts (click one and press new keys) and what session rows show.
@@ -103,7 +103,7 @@ Choose **Settings…** in the menu-bar menu, or in the panel's ☰ menu, for a s
 - **Menu bar** has the icon, the crab's dance and the text next to the icon, with a live preview.
 - **Usage** shows your limits with their pace forecast, token totals for today, 7 and 30 days, a chart per provider, limit warnings and how often limits are checked.
 
-On first launch a short welcome guide walks through the same: what was found on your Mac, the two permission tests, a look for the panel and the menu bar, and the shortcuts. The settings window exists only while it is open, so it costs nothing the rest of the time.
+On first launch a short welcome guide walks through the same: what was found on your Mac, the permission tests, a look for the panel and the menu bar, and the shortcuts. The settings window exists only while it is open, so it costs nothing the rest of the time.
 
 ## Alerts
 
@@ -118,7 +118,7 @@ flowchart LR
   live["~/.claude/sessions<br/>live status of each claude process"] --> collector
   transcripts["~/.claude/projects<br/>transcripts: tokens, pending questions"] --> collector
   desktop["Claude desktop app<br/>session titles, last opened"] --> collector
-  usage["claude /usage<br/>in a hidden terminal, every 5 min while sessions run"] --> collector
+  usage["claude /usage<br/>in a hidden terminal, every 1–20 min, more often while sessions run"] --> collector
   codex["codex app-server<br/>account limits and token totals"] --> collector
   collector["Collector<br/>background process"] --> panel["Panel"]
   collector --> tray["Menu-bar icon"]
@@ -171,7 +171,7 @@ To update, ask Claude Code (or Codex) in the `agent-pulse` folder to "update Age
 yarn update
 ```
 
-It pulls the latest changes from GitHub, and if there are any, rebuilds and reinstalls the app and lists what's new. It doesn't touch a checkout with uncommitted changes or one that isn't on `main`. Your settings and usage history are kept. In a checkout from before `yarn update` existed, run `git pull` once first.
+It pulls the latest changes from GitHub, and if there are any, rebuilds and reinstalls the app and lists what's new. It doesn't touch a checkout with uncommitted changes to tracked files, or one that isn't on `main`. Your settings and usage history are kept. In a checkout from before `yarn update` existed, run `git pull --ff-only` and then `yarn install && yarn install-app` once; after that, `yarn update` works.
 
 To uninstall, switch off **Launch at login** in **Settings › General** if it's on, quit Agent Pulse, and delete `/Applications/Agent Pulse.app`. Its settings and state are in `~/Library/Application Support/agent-pulse`; delete that folder too to remove them.
 
@@ -179,7 +179,7 @@ A few things to know:
 
 - **It's unsigned.** There is no prebuilt download, and the app you build isn't signed or notarized. A copy you build yourself opens normally. If you copy it to another Mac, Gatekeeper will block it until you allow it in System Settings → Privacy & Security.
 - **Permissions.** macOS asks for **Automation** access the first time the app brings a Terminal or iTerm tab to the front, and for **Notifications** the first time it alerts you. **Settings › Setup** has a test for each, and a link to System Settings when one was refused. The app also registers the global shortcuts ⌃⌥C and ⌃⌥P; Setup shows whether another app already has them.
-- **Launch at login** only works for the installed app. Switch it on in **Settings › General**; macOS lists it under System Settings → General → Login Items.
+- **Launch at login** only works for a packaged build, such as the installed app, not for `yarn dev`. Switch it on in **Settings › General**; macOS lists it under System Settings → General → Login Items.
 - **Settings** live in `~/Library/Application Support/agent-pulse/settings.json`.
 
 ## Good to know
@@ -192,6 +192,13 @@ A few things to know:
 - **Finding `claude`.** The app looks for `claude` in `~/.local/bin`, `~/.claude/local`, `/opt/homebrew/bin` and `/usr/local/bin`, then on your login shell's `PATH`.
 
 ## Development
+
+Agent Pulse is built with [Spec Kit](https://github.com/github/spec-kit) (spec-driven development). Before you change anything, read:
+
+- [`.specify/memory/constitution.md`](.specify/memory/constitution.md): the principles every change keeps true. The app stays light on the Mac, keeps your data on your Mac, contains the fragile upstream formats it reads, and has a tested core.
+- [`specs/`](specs/README.md): one folder per capability, describing what the app does now. Each has a spec, plan, tasks and, where useful, research and data model.
+
+New features and changes go through the Spec Kit skills in your coding agent: `/speckit-specify`, then `/speckit-plan`, `/speckit-tasks`, `/speckit-implement` and `/speckit-converge`. A change to an existing capability starts by editing that capability's `spec.md`. Bugs go through `/speckit-bug-assess`, `/speckit-bug-fix` and `/speckit-bug-test`. [AGENTS.md](AGENTS.md) has the full workflow.
 
 ```bash
 yarn dev                 # run with hot reload
