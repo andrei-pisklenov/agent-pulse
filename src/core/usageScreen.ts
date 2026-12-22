@@ -151,10 +151,14 @@ export const showsNoPlanUsage = (raw: string): boolean => {
   return /(Total|Estimated) cost:/i.test(text) && !/Current (session|week)\b/i.test(text)
 }
 
-// Between label and percent: the bar and any marker in it (2.1.341 adds a `┃`), never letters or digits.
-const BAR = /(Current (?:session|week \(([^)]+)\)))[^\p{L}\p{N}]*?(\d{1,3})\s*%\s*used\s*(?:Resets\s+(.*?\)|[^C]*?(?=Current|What|$)))?/giu
+// After the label, a promotion's badge may follow (2.1.354: "· 2x", "· Up to 2x"). Between that and the percent: the
+// bar and any marker in it (2.1.341 adds a `┃`), never letters or digits.
+const BAR = /(Current (?:session|week \(([^)]+)\)))(?:\s*·\s*(?:up to\s+)?\d+(?:\.\d+)?x(?![\p{L}\p{N}]))?[^\p{L}\p{N}]*?(\d{1,3})\s*%\s*used\s*(?:Resets\s+(.*?\)|[^C]*?(?=Current|What|$)))?/giu
 
-/** Extracts the plan-limit bars from a rendered `/usage` screen. Returns null when none were found. */
+/**
+ * Extracts the plan-limit bars from a rendered `/usage` screen. Returns null when neither the session nor the
+ * all-models weekly bar was found: per-model bars alone mean the screen has changed, not that limits were read.
+ */
 export const parseUsageScreen = (raw: string, now = Date.now()): Limits | null => {
   const text = cleanTerminalText(raw)
   // The screen is redrawn several times; the last rendering wins.
@@ -168,13 +172,15 @@ export const parseUsageScreen = (raw: string, now = Date.now()): Limits | null =
       resetsAt: resetsText ? parseResetTime(resetsText, now) : null,
     })
   }
-  if (found.size === 0) return null
+  const session = found.get('session') ?? null
+  const week = found.get('all models') ?? null
+  if (!session && !week) return null
   const weekModels = [...found.entries()]
     .filter(([label]) => label !== 'session' && label !== 'all models')
     .map(([label, window]) => ({ label, window }))
   return {
-    session: found.get('session') ?? null,
-    week: found.get('all models') ?? null,
+    session,
+    week,
     weekModels,
     fetchedAt: now,
     error: null,

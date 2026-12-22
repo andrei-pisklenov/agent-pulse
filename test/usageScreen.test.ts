@@ -48,8 +48,36 @@ describe('parseUsageScreen', () => {
     expect(limits?.weekModels).toEqual([{ label: 'fable', window: expect.objectContaining({ percent: 0 }) }])
   })
 
+  it('reads bars whose labels carry the promotion badge of 2.1.354', () => {
+    const badged = ' Current session · 2x\r\n █████▌    ┃                                        11% used\r\n'
+      + ' Resets 10:10pm (Europe/Berlin) · 1h 2m of 5h\r\n\r\n'
+      + ' Current week (all models) · Up to 2x\r\n ██████████▌      ┃                                 21% used\r\n'
+      + ' Resets Dec 27 at 7am (Europe/Berlin) · day 3 of 7\r\n'
+      + ' Up to 2x usage until Jan 3, 4pm PT · Terms apply\r\n\r\n'
+      + ' Current week (Fable)\r\n                  ┃                                 0% used\r\n'
+      + ' Resets Dec 27 at 7am (Europe/Berlin)\r\n\r\n'
+      + ' What\'s contributing to your usage?'
+    const limits = parseUsageScreen(badged, NOW)
+    expect(limits?.session?.percent).toBe(11)
+    expect(limits?.session?.resetsText).toBe('10:10pm (Europe/Berlin)')
+    expect(limits?.week?.percent).toBe(21)
+    expect(limits?.week?.resetsText).toBe('Dec 27 at 7am (Europe/Berlin)')
+    expect(limits?.weekModels).toEqual([{ label: 'fable', window: expect.objectContaining({ percent: 0 }) }])
+  })
+
+  it('does not count per-model bars alone as a successful read', () => {
+    expect(parseUsageScreen(' Current week (Fable) ┃ 0% used Resets Dec 27 at 7am (Europe/Berlin)', NOW)).toBeNull()
+  })
+
+  it('keeps one main bar when the other is missing', () => {
+    const limits = parseUsageScreen(' Current week (all models) ┃ 21% used Resets Dec 27 at 7am (Europe/Berlin)', NOW)
+    expect(limits?.session).toBeNull()
+    expect(limits?.week?.percent).toBe(21)
+  })
+
   it('does not take a number from text after the label', () => {
     expect(parseUsageScreen(' Current session Refreshing 2 items… 13% used', NOW)).toBeNull()
+    expect(parseUsageScreen(' Current session · Refreshing 2 items… 13% used', NOW)).toBeNull()
   })
 
   it('returns null for a screen without bars', () => {

@@ -105,6 +105,8 @@ Someone who prefers predictable checks can pick a fixed interval instead of auto
 - A check fails after an earlier one succeeded: the last good numbers stay on screen with their old "Last checked" time, and the error shows as a tooltip ("Last refresh failed: …") and in the menu's refresh item. Only a sign-out clears the numbers.
 - A redraw of the screen leaves older percentages in the output: the last rendering wins.
 - The bar draws an elapsed-time marker (`┃`) between the label and the percentage, and the reset line ends with "· 1h 53m of 5h" or "· day 6 of 7": both are tolerated.
+- During a promotion a badge follows the label ("Current session · 2x", "Current week (all models) · Up to 2x"): the bars are read as usual.
+- Only per-model bars can be read, neither the session nor the all-models weekly bar: the check fails with an error and the last good numbers stay. One main bar without the other is shown on its own.
 - A number that follows other words after the label (for example "Refreshing 2 items… 13% used") is not taken as a percentage.
 - A reset date in January seen in late December belongs to next year; a clock time already past today means tomorrow.
 - A reset text without a recognisable time keeps the text, shows it without its time-zone suffix, and gets no forecast and no reset-triggered re-check.
@@ -165,7 +167,7 @@ Someone who prefers predictable checks can pick a fixed interval instead of auto
 - Codex limits, provider switches and the one-gauge-per-provider pill are specified in 008-codex; the tray menu's limit lines in 003-menu-bar-icon; limit warnings in 006-alerts; "this week" token totals use the weekly reset from here (see 005-token-usage).
 - The probe track lives in memory: after a restart the first check runs at once.
 - Fragile sources (undocumented, may change with any Claude Code update):
-  - The `/usage` screen layout: labels "Current session", "Current week (all models)", "Current week (<model>)", "NN% used", "Resets <text>", the `┃` elapsed marker inside bars (2.1.341) and the "· … of 5h" / "· day N of 7" suffix.
+  - The `/usage` screen layout: labels "Current session", "Current week (all models)", "Current week (<model>)", "NN% used", "Resets <text>", the `┃` elapsed marker inside bars (2.1.341), the "· 2x" / "· Up to 2x" promotion badge after a label (2.1.354) and the "· … of 5h" / "· day N of 7" suffix.
   - Reset text formats: "1:30am (America/New_York)", "Nov 1 at 8am (America/New_York)", "Nov 1, 8:00am".
   - The no-plan screen's cost line: "Total cost:" and, from 2.1.341, "Estimated cost:".
   - The folder trust prompt's wording and its `❯` selection marker, including repaints that move only the marker (2.1.317).

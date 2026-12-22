@@ -52,6 +52,8 @@ Decisions visible in the code comments and commit history of the plan-limits fea
 
 - **Decision**: Between label and percent, skip anything that is not a letter or digit (commit "Limits: read /usage bars with the elapsed-time marker", 2026-12-11).
 - **Rationale**: Claude Code 2.1.341 draws a `┃` elapsed-time marker inside each bar, so no bar parsed and every check timed out. Refusing letters and digits keeps a number from later text from being taken as the percentage.
+- **Badges** (2026-12-22): Claude Code 2.1.354 prints a promotion badge after the label ("· 2x", "· Up to 2x"). Only that shape is allowed there, for the same reason.
+- **Per-model bars alone are a failed read**: the Fable bar had no badge and still parsed, so the check looked successful and replaced the last good numbers with nothing.
 
 ## 10. Linear pace forecast
 
